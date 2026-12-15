@@ -5,7 +5,7 @@
 #include <sys/socket.h> // socket, setsockopt
 #include <unistd.h>     // close
 
-#define PORT 9090
+#define PORT 9000
 
 int main(){
   // Create the socket
@@ -35,25 +35,33 @@ int main(){
     exit(1);
   }
 
-  // Accept connections
-  int address_length = sizeof(address);
-  new_socket = accept(server_fd, (struct sockaddr *) &address, (socklen_t *)&address_length);
-  if (new_socket < 0){
-    perror("Accept failed!");
-    exit(1);
-  }
-
-  printf("Client connected!\n");
-
-  // Read data from the connection
+  // Enter the loop to keep the server on
   while (true){
-    char buffer[1024] = {0};
-    recv(new_socket, buffer, sizeof(buffer), 0);
-    printf("Received: %s\n", buffer);
 
-    // Send response
-    char *response = "Request received!";
-    send(new_socket, response, strlen(response), 0);
+    // Accept connections
+    int address_length = sizeof(address);
+    new_socket = accept(server_fd, (struct sockaddr *) &address, (socklen_t *)&address_length);
+    if (new_socket < 0){
+      perror("Accept failed!");
+      exit(1);
+    }
+
+    printf("Client connected!\n");
+
+    char buffer[1024] = {0};
+
+    // Read data from the connection, and loop untill the connection is terminated
+    while (recv(new_socket, buffer, sizeof(buffer), 0) > 0){
+      printf("Received: %s\n", buffer);
+
+      // Send response
+
+      // This is an "echo" server, so whatever is received is sent back.
+      send(new_socket, buffer, strlen(buffer), 0);
+      
+      // Clear the buffer
+      memset(buffer, 0, sizeof(buffer));
+    }
   }
 
   // Close the file descriptors
